@@ -1,0 +1,168 @@
+<!DOCTYPE html><html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BiasGuard AI - Pro Version</title>
+<style>
+body {font-family: 'Segoe UI', sans-serif; margin:0; background:#0f172a; color:white;}
+section {padding:40px;}
+.container {max-width:900px; margin:auto;}
+button {padding:10px 20px; background:#38bdf8; border:none; border-radius:6px; cursor:pointer;}
+input, textarea {width:100%; padding:10px; margin-top:10px; border-radius:6px;}
+.card {background:#1e293b; padding:20px; margin-top:15px; border-radius:10px;}
+.hidden {display:none;}
+</style>
+</head>
+<body><!-- PAGE 1 --><section id="mainPage">
+<div class="container">
+<h1>BiasGuard AI</h1>
+<h3>Bias Detection</h3>
+<textarea id="inputText" placeholder="Example: We prefer male candidates"></textarea>
+<button onclick="checkBias()">Analyze</button>
+<div id="result" class="card"></div><div id="candidateSection" class="hidden">
+<h3>Candidate Evaluation</h3>
+<input type="text" id="name" placeholder="Candidate Name">
+<input type="number" id="experience" placeholder="Years of Experience">
+<input type="text" id="skills" placeholder="Skills (e.g. Python, AI, ML)">
+<input type="file" id="resume">
+<button onclick="evaluateCandidate()">Evaluate Candidate</button>
+<div id="candidateResult" class="card"></div>
+</div>
+</div>
+</section><!-- PAGE 2 --><section id="quizPage" class="hidden">
+<div class="container">
+<h2>Technical Round</h2>
+<div id="questions"></div>
+<button onclick="submitQuiz()">Submit Answers</button>
+<div id="quizResult" class="card"></div>
+</div>
+</section><!-- PAGE 3 DASHBOARD --><section id="dashboardPage" class="hidden">
+<div class="container">
+<h2>Recruiter Dashboard</h2>
+<div id="finalSummary" class="card"></div>
+</div>
+</section><script>
+let extractedSkills = "";
+
+function checkBias(){
+let text = document.getElementById('inputText').value.toLowerCase();
+let result = document.getElementById('result');
+
+if(text.includes('male') || text.includes('female')){
+ result.innerHTML = "⚠️ Bias detected";
+ result.style.color = "red";
+ document.getElementById('candidateSection').classList.add('hidden');
+}
+else{
+ result.innerHTML = "✅ No bias detected";
+ result.style.color = "lightgreen";
+ document.getElementById('candidateSection').classList.remove('hidden');
+}
+}
+
+// Resume Parsing (basic simulation)
+document.getElementById('resume').addEventListener('change', function(){
+let file = this.files[0];
+if(file){
+ extractedSkills = "python ai ml"; // simulate extraction
+ alert("Resume analyzed: Skills detected - Python, AI, ML");
+}
+});
+
+function evaluateCandidate(){
+let name = document.getElementById('name').value;
+let exp = document.getElementById('experience').value;
+let skills = document.getElementById('skills').value.toLowerCase() + " " + extractedSkills;
+let result = document.getElementById('candidateResult');
+
+let score = 0;
+if(exp >= 2) score += 40;
+if(skills.includes('python')) score += 20;
+if(skills.includes('ai')) score += 20;
+if(skills.includes('ml')) score += 20;
+
+if(score >= 70){
+ result.innerHTML = `✅ ${name} selected for next round`;
+ result.style.color = "lightgreen";
+
+ localStorage.setItem('candidateName', name);
+ localStorage.setItem('skills', skills);
+ showQuizPage();
+ generateQuestions(skills);
+}
+else{
+ result.innerHTML = `❌ ${name} not eligible`;
+ result.style.color = "red";
+}
+}
+
+function showQuizPage(){
+ document.getElementById('mainPage').classList.add('hidden');
+ document.getElementById('quizPage').classList.remove('hidden');
+}
+
+// Advanced dynamic questions
+function generateQuestions(skills){
+let qDiv = document.getElementById('questions');
+qDiv.innerHTML = "";
+let questions = [];
+
+if(skills.includes('python')){
+ questions.push({q:"Python is?", options:["Language","Tool","OS"], ans:"Language"});
+ questions.push({q:"Which keyword defines function?", options:["def","fun","function"], ans:"def"});
+}
+if(skills.includes('ai')){
+ questions.push({q:"AI stands for?", options:["Artificial Intelligence","Auto Input","None"], ans:"Artificial Intelligence"});
+}
+if(skills.includes('ml')){
+ questions.push({q:"ML is subset of?", options:["AI","Web","DB"], ans:"AI"});
+}
+
+questions.forEach((item,index)=>{
+ let html = `<div class='card'><p>${item.q}</p>`;
+ item.options.forEach(opt=>{
+ html += `<input type='radio' name='q${index}' value='${opt}'> ${opt}<br>`;
+ });
+ html += `</div>`;
+ qDiv.innerHTML += html;
+});
+
+window.currentQuestions = questions;
+}
+
+function submitQuiz(){
+let questions = window.currentQuestions;
+let score = 0;
+
+questions.forEach((q,index)=>{
+ let selected = document.querySelector(`input[name='q${index}']:checked`);
+ if(selected && selected.value === q.ans){ score++; }
+});
+
+let result = document.getElementById('quizResult');
+let name = localStorage.getItem('candidateName');
+
+if(score >= questions.length/2){
+ result.innerHTML = `✅ Passed Technical Round (${score}/${questions.length})`;
+ result.style.color = "lightgreen";
+ showDashboard(name, "Selected");
+}
+else{
+ result.innerHTML = `❌ Failed Technical Round (${score}/${questions.length})`;
+ result.style.color = "red";
+ showDashboard(name, "Rejected");
+}
+}
+
+function showDashboard(name, status){
+ document.getElementById('quizPage').classList.add('hidden');
+ document.getElementById('dashboardPage').classList.remove('hidden');
+
+ document.getElementById('finalSummary').innerHTML = `
+ <h3>Final Decision</h3>
+ <p><b>Candidate:</b> ${name}</p>
+ <p><b>Status:</b> ${status}</p>
+ `;
+}
+</script></body>
+</html>
